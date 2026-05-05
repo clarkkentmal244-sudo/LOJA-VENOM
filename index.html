@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VENOM LOJA - OFICIAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00ff41; --bg: #0a0a0a; --card: #161616; --text: #ffffff; }
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; padding-bottom: 140px; overflow-x: hidden; }
+        .container { max-width: 500px; margin: auto; }
+        header { text-align: center; padding: 15px 0; border-bottom: 2px solid var(--primary); margin-bottom: 20px; position: relative; }
+        .btn-admin { position: absolute; left: 0; top: 20px; background: transparent; border: none; color: #222; font-size: 20px; cursor: pointer; }
+        .produto { background: var(--card); display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #222; transition: 0.3s; }
+        .produto:hover { border-color: var(--primary); }
+        .estoque-tag { font-size: 10px; background: #333; padding: 2px 6px; border-radius: 4px; margin-top: 5px; display: inline-block; }
+        .esgotado { opacity: 0.4; filter: grayscale(1); }
+        .controles { display: flex; align-items: center; background: #000; border-radius: 8px; padding: 2px; }
+        .btn-qty { background: transparent; color: var(--primary); border: none; width: 35px; height: 35px; font-size: 20px; cursor: pointer; }
+        .qty-num { width: 30px; text-align: center; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background: var(--card); width: 100%; max-width: 450px; padding: 25px; border-radius: 20px; border: 1px solid var(--primary); max-height: 90vh; overflow-y: auto; }
+        .footer-cart { position: fixed; bottom: 0; left: 0; right: 0; background: #111; padding: 15px; border-top: 2px solid var(--primary); z-index: 900; }
+        .btn-finalizar { width: 100%; background: var(--primary); color: black; border: none; padding: 15px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        input { width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; border: 1px solid #333; background: #222; color: white; margin-bottom: 15px; outline: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <button class="btn-admin" onclick="acessarAdmin()">Config</button>
+        <h1>VENOM LOJA</h1>
+    </header>
+    <div id="lista-produtos"></div>
+</div>
+
+<div id="modal-pix" class="modal">
+    <div class="modal-content">
+        <h3 style="color: var(--primary); margin: 0 0 20px 0; text-align: center;">FINALIZAR PEDIDO</h3>
+        <label>Seu Nome:</label>
+        <input type="text" id="cliente-nome" placeholder="Digite seu nome">
+        <label>Seu WhatsApp:</label>
+        <input type="tel" id="cliente-whats" placeholder="Ex: 82999999999">
+        <p style="text-align:center; font-weight:bold; font-size:18px; margin: 20px 0;">Total: R$ <span id="total-confirmar">0,00</span></p>
+        <button class="btn-finalizar" style="background:#25D366; color:white;" onclick="finalizarParaWhats()">ENVIAR PARA WHATSAPP</button>
+        <button onclick="document.getElementById('modal-pix').style.display='none'" style="background:transparent; color: #ff4444; border:none; margin-top:15px; width:100%; cursor:pointer;">Voltar</button>
+    </div>
+</div>
+
+<div id="modal-admin" class="modal">
+    <div class="modal-content">
+        <h3 style="color: var(--primary); margin-top:0;">Painel de Controle</h3>
+        <div id="admin-lista" style="max-height: 400px; overflow-y: auto;"></div>
+        <button class="btn-finalizar" onclick="document.getElementById('modal-admin').style.display='none'" style="margin-top:15px;">FECHAR</button>
+    </div>
+</div>
+
+<div class="footer-cart">
+    <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-weight:bold;">
+        <span>Total: R$ <span id="total-val">0,00</span></span>
+    </div>
+    <button class="btn-finalizar" onclick="abrirPagamento()">AVANCAR</button>
+</div>
+
+<script>
+    const SEU_WHATSAPP = "5582996155634";
+    const SENHA_ADMIN = "1234";
+
+    const produtosBase = [
+        { id: 1, n: "SPOTIFY", p: 3.00 },
+        { id: 2, n: "CANVA", p: 1.50 },
+        { id: 3, n: "AMAZON PRIME (tela)", p: 1.50 },
+        { id: 4, n: "HBOMAX", p: 3.00 },
+        { id: 5, n: "GLOBOPLAY", p: 3.00 },
+        { id: 6, n: "GEMINI", p: 3.00 },
+        { id: 7, n: "NETFLIX (ativa  o na TV)", p: 3.00 },
+        { id: 8, n: "YOUCINE", p: 1.50 },
+        { id: 9, n: "YOUTUBE", p: 1.50 },
+        { id: 10, n: "UNITV", p: 1.50 },
+        { id: 11, n: "CRUNCHYROLL", p: 1.50 },
+        { id: 12, n: "DEEZER", p: 1.50 },
+        { id: 13, n: "CHATGPT", p: 3.00 },
+        { id: 14, n: "PARAMOUNT", p: 1.50 }
+    ];
+
+    let estoque = JSON.parse(localStorage.getItem('estoque_venom')) || {};
+    produtosBase.forEach(p => { if(estoque[p.id] === undefined) estoque[p.id] = 10; });
+
+    let carrinho = {};
+
+    function render() {
+        const lista = document.getElementById('lista-produtos');
+        lista.innerHTML = '';
+        produtosBase.forEach(p => {
+            const qtdCart = carrinho[p.id] ? carrinho[p.id].qtd : 0;
+            const esgotado = (estoque[p.id] || 0) <= 0;
+            lista.innerHTML += `
+                <div class="produto ${esgotado ? 'esgotado' : ''}">
+                    <div class="info-prod">
+                        <b style="font-size:14px">${p.n}</b><br>
+                        <span style="color:var(--primary); font-weight:bold">R$ ${p.p.toFixed(2).replace('.',',')}</span><br>
+                        <span class="estoque-tag">${esgotado ? 'ESGOTADO' : 'Disponivel: ' + estoque[p.id]}</span>
+                    </div>
+                    <div class="controles" style="${esgotado ? 'display:none' : ''}">
+                        <button class="btn-qty" onclick="alterar(${p.id}, -1)">-</button>
+                        <div class="qty-num">${qtdCart}</div>
+                        <button class="btn-qty" onclick="alterar(${p.id}, 1)">+</button>
+                    </div>
+                </div>`;
+        });
+        atualizarTotal();
+    }
+
+    function alterar(id, delta) {
+        const qtdCart = carrinho[id] ? carrinho[id].qtd : 0;
+        if (delta > 0 && qtdCart >= estoque[id]) return;
+        if (!carrinho[id] && delta > 0) {
+            const p = produtosBase.find(x => x.id === id);
+            carrinho[id] = { ...p, qtd: 0 };
+        }
+        if (carrinho[id]) {
+            carrinho[id].qtd += delta;
+            if (carrinho[id].qtd <= 0) delete carrinho[id];
+        }
+        render();
+    }
+
+    function atualizarTotal() {
+        let t = 0;
+        for (let k in carrinho) t += carrinho[k].p * carrinho[k].qtd;
+        document.getElementById('total-val').innerText = t.toFixed(2).replace('.',',');
+    }
+
+    function abrirPagamento() {
+        if (Object.keys(carrinho).length === 0) return alert("Selecione um produto!");
+        document.getElementById('total-confirmar').innerText = document.getElementById('total-val').innerText;
+        document.getElementById('modal-pix').style.display = 'flex';
+    }
+
+    function finalizarParaWhats() {
+        const nomeCli = document.getElementById('cliente-nome').value;
+        const whatsCli = document.getElementById('cliente-whats').value;
+
+        if(!nomeCli || !whatsCli) return alert("Preencha os dados!");
+
+        let subtotal = 0;
+        let itensMsg = "";
+        for (let k in carrinho) {
+            let item = carrinho[k];
+            subtotal += item.p * item.qtd;
+            itensMsg += `${item.n} (${item.qtd}x)%0A`;
+            estoque[k] -= item.qtd;
+        }
+
+        localStorage.setItem('estoque_venom', JSON.stringify(estoque));
+
+        const coracao = "%F0%9F%92%9C"; 
+        const banco = "%F0%9F%8F%A6";   
+        const pessoa = "%F0%9F%91%A4";  
+        const chave = "%F0%9F%94%91";   
+
+        const msg = `NOVO PEDIDO - VENOM LOJA%0A%0A` +
+                    `Cliente: ${nomeCli}%0A` +
+                    `Celular: ${whatsCli}%0A%0A` +
+                    `Produtos:%0A${itensMsg}%0A` +
+                    `Total: R$ ${subtotal.toFixed(2).replace('.',',')}%0A%0A` +
+                    `${coracao} Dados para pagamento via Pix ${coracao}%0A%0A` +
+                    `${banco} Banco: Nubank%0A` +
+                    `${pessoa} Nome: Ana Rita de Cassia Santos De Oliveira%0A` +
+                    `${chave} Chave Pix: 2cc75a7c-a324-4963-84a2-4e1bb5bfbe88%0A%0A` +
+                    `Envie o comprovante para confirmar!`;
+
+        window.open(`https://wa.me/${SEU_WHATSAPP}?text=${msg}`, '_blank');
+        carrinho = {}; 
+        render();
+        document.getElementById('modal-pix').style.display = 'none';
+    }
+
+    function acessarAdmin() {
+        if (prompt("Senha:") === SENHA_ADMIN) {
+            const container = document.getElementById('admin-lista');
+            container.innerHTML = '';
+            produtosBase.forEach(p => {
+                container.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                        <span>${p.n}</span>
+                        <input type="number" style="width:60px; margin:0;" value="${estoque[p.id]}" 
+                        onchange="estoque[${p.id}] = parseInt(this.value); localStorage.setItem('estoque_venom', JSON.stringify(estoque)); render();">
+                    </div>`;
+            });
+            document.getElementById('modal-admin').style.display = 'flex';
+        }
+    }
+    render();
+</script>
+
+</body>
+</html>
